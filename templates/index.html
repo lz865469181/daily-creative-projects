@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🦉 每日创意项目</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="hero">
+        <div class="hero-bg"></div>
+        <div class="hero-content">
+            <h1>🦉 每日创意项目</h1>
+            <p>每天自动生成一个随机创意 Web 项目</p>
+            <button id="generateBtn" class="btn-generate">
+                <span class="btn-icon">🎲</span> 生成新项目
+            </button>
+        </div>
+    </header>
+
+    <main class="gallery">
+        <h2 class="section-title">
+            <span>📦 项目画廊</span>
+            <span class="count" id="projectCount">{{ projects|length }} 个项目</span>
+        </h2>
+
+        <div class="project-grid" id="projectGrid">
+            {% for p in projects %}
+            <a href="/projects/{{ p.file }}" class="project-card" target="_blank">
+                <div class="card-category">{{ p.category }}</div>
+                <h3 class="card-title">{{ p.name }}</h3>
+                <p class="card-desc">{{ p.description }}</p>
+                <div class="card-meta">
+                    <span>🕐 {{ p.created[:10] }}</span>
+                </div>
+            </a>
+            {% endfor %}
+
+            {% if not projects %}
+            <div class="empty-state">
+                <div class="empty-icon">📭</div>
+                <p>还没有项目，点击上方按钮生成第一个！</p>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+
+    <footer class="footer">
+        <p>🦉 每日创意项目 · 自动生成 · Powered by AI</p>
+    </footer>
+
+    <script>
+        const generateBtn = document.getElementById('generateBtn');
+        const projectGrid = document.getElementById('projectGrid');
+        const projectCount = document.getElementById('projectCount');
+
+        generateBtn.addEventListener('click', async () => {
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<span class="spinner"></span> 生成中...';
+
+            try {
+                const res = await fetch('/api/generate', { method: 'POST' });
+                const data = await res.json();
+
+                if (data.status === 'ok') {
+                    const p = data.project;
+                    // 移除空状态
+                    const empty = projectGrid.querySelector('.empty-state');
+                    if (empty) empty.remove();
+
+                    // 添加新卡片到顶部
+                    const card = document.createElement('a');
+                    card.href = `/projects/${p.file}`;
+                    card.target = '_blank';
+                    card.className = 'project-card new';
+                    card.innerHTML = `
+                        <div class="card-category">${p.category}</div>
+                        <h3 class="card-title">${p.name}</h3>
+                        <p class="card-desc">${p.description}</p>
+                        <div class="card-meta">
+                            <span>🕐 ${p.created.slice(0, 10)}</span>
+                        </div>
+                    `;
+                    projectGrid.prepend(card);
+
+                    // 更新计数
+                    const count = projectGrid.querySelectorAll('.project-card').length;
+                    projectCount.textContent = `${count} 个项目`;
+
+                    // 自动打开新项目
+                    window.open(`/projects/${p.file}`, '_blank');
+                }
+            } catch (err) {
+                alert('生成失败: ' + err.message);
+            }
+
+            generateBtn.disabled = false;
+            generateBtn.innerHTML = '<span class="btn-icon">🎲</span> 生成新项目';
+        });
+    </script>
+</body>
+</html>
